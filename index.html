@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>우주 과학 부루마블 (8-BIT PIXEL EDITION)</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 한글 레트로 픽셀 폰트 (NeoDunggeunmo) & 아케이드 영문/숫자 폰트 (Press Start 2P) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.3/NeoDunggeunmo.css">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* 레트로 픽셀 아트 전체 스타일 */
+        * {
+            border-radius: 0px !important;
+            image-rendering: pixelated;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'NeoDunggeunmo', monospace;
+            background-color: #090a14;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .font-arcade {
+            font-family: 'Press Start 2P', 'NeoDunggeunmo', monospace;
+        }
+
+        /* 픽셀 도트 테두리 & 하드 섀도우 박스 */
+        .pixel-box {
+            background-color: #141824;
+            border: 4px solid #66fcf1;
+            box-shadow:
+                inset -4px -4px 0px #0b0e17,
+                inset 4px 4px 0px #252d42,
+                6px 6px 0px #000000;
+        }
+
+        .pixel-box-amber {
+            background-color: #1c1917;
+            border: 4px solid #fbbf24;
+            box-shadow:
+                inset -4px -4px 0px #0c0a09,
+                inset 4px 4px 0px #451a03,
+                6px 6px 0px #000000;
+        }
+
+        /* 8비트 아케이드 푸시 버튼 */
+        .pixel-btn {
+            border: 3px solid #ffffff;
+            box-shadow:
+                inset -3px -3px 0px rgba(0, 0, 0, 0.45),
+                inset 3px 3px 0px rgba(255, 255, 255, 0.35),
+                4px 4px 0px #000000;
+            transition: transform 0.05s steps(1);
+        }
+
+        .pixel-btn:hover:not(:disabled) {
+            filter: brightness(1.12);
+        }
+
+        .pixel-btn:active:not(:disabled) {
+            transform: translate(3px, 3px);
+            box-shadow:
+                inset -2px -2px 0px rgba(0, 0, 0, 0.45),
+                1px 1px 0px #000000;
+        }
+
+        /* 우주 도트 별 배경 */
+        .pixel-starfield {
+            background-color: #070812;
+            background-image:
+                radial-gradient(#ffffff 1.5px, transparent 1.5px),
+                radial-gradient(#66fcf1 1px, transparent 1px),
+                radial-gradient(#fbbf24 1.5px, transparent 1.5px),
+                radial-gradient(#a78bfa 1px, transparent 1px);
+            background-size: 96px 96px, 64px 64px, 140px 140px, 110px 110px;
+            background-position: 0 0, 24px 36px, 60px 18px, 12px 72px;
+        }
+
+        /* 배경 떠다니는 픽셀 천체 애니메이션 */
+        @keyframes pixel-float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .celestial-float {
+            animation: pixel-float 4s steps(4) infinite;
+        }
+        .celestial-float-slow {
+            animation: pixel-float 6s steps(4) infinite;
+        }
+
+        /* 7x7 정사각형 외곽 보드판 그리드 */
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            grid-template-rows: repeat(7, minmax(0, 1fr));
+            gap: 4px;
+            aspect-ratio: 1 / 1;
+        }
+
+        /* 보드 칸 픽셀 스타일 */
+        .board-tile {
+            position: relative;
+            border: 3px solid #334155;
+            box-shadow: inset -2px -2px 0px rgba(0, 0, 0, 0.6), inset 2px 2px 0px rgba(255, 255, 255, 0.12);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 3px;
+            overflow: hidden;
+        }
+
+        /* 픽셀 플레이어 우주선/탐사대 토큰 */
+        .player-token {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #ffffff;
+            box-shadow: 2px 2px 0px #000000;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: #000;
+            transition: transform 0.18s steps(3), box-shadow 0.18s steps(2);
+            position: relative;
+        }
+
+        /* 현재 턴인 모둠의 말 강조 애니메이션 */
+        @keyframes token-active-bounce {
+            0%, 100% { transform: translateY(0px) scale(1.05); }
+            50% { transform: translateY(-4px) scale(1.15); }
+        }
+        .player-token.active-turn {
+            animation: token-active-bounce 0.7s steps(2) infinite;
+            border-color: #fef08a;
+            box-shadow: 0 0 0 2px #000000, 0 0 8px #fef08a;
+            z-index: 20;
+        }
+
+        /* 한 칸씩 이동할 때 통통 튀는 효과 */
+        @keyframes token-hop {
+            0% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-8px) scale(1.25); }
+            100% { transform: translateY(0px) scale(1); }
+        }
+        .player-token.hopping {
+            animation: token-hop 0.22s steps(3) 1;
+            z-index: 30;
+        }
+
+        /* 말 아래에 뜨는 작은 모둠 번호 배지 */
+        .token-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: #000000;
+            color: #ffffff;
+            font-size: 8px;
+            line-height: 1;
+            padding: 1px 2px;
+            border: 1px solid #ffffff;
+        }
+
+        @media (min-width: 640px) {
+            .player-token {
+                width: 24px;
+                height: 24px;
+                font-size: 13px;
+            }
+            .token-badge {
+                font-size: 9px;
+                top: -7px;
+                right: -7px;
+            }
+        }
+
+        /* 픽셀 주사위 스타일 */
+        .dice-box {
+            width: 72px;
+            height: 72px;
+            background-color: #f8fafc;
+            border: 4px solid #0f172a;
+            box-shadow:
+                inset -4px -4px 0px #cbd5e1,
+                inset 4px 4px 0px #ffffff,
+                5px 5px 0px #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: #0f172a;
+        }
+
+        @keyframes pixel-shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-4px, 3px); }
+            50% { transform: translate(4px, -3px); }
+            75% { transform: translate(-3px, -4px); }
+        }
+        .rolling {
+            animation: pixel-shake 0.14s steps(2) infinite;
+        }
+
+        /* 커스텀 픽셀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0c10;
+            border-left: 2px solid #334155;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #45a29e;
+            border: 1px solid #0b0c10;
+        }
+    </style>
+</head>
+<body class="pixel-starfield min-h-screen flex flex-col justify-between relative">
+
+    <!-- 배경 장식용 픽셀 우주 천체 레이어 (클릭 방해 없음) -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0 opacity-75">
+        <!-- 좌상단: 픽셀 고리 행성 (토성) -->
+        <svg class="absolute top-14 left-4 sm:left-10 w-24 h-24 sm:w-32 sm:h-32 celestial-float" viewBox="0 0 24 24" shape-rendering="crispEdges">
+            <rect x="2" y="13" width="2" height="2" fill="#67e8f9"/>
+            <rect x="4" y="12" width="3" height="2" fill="#67e8f9"/>
+            <rect x="8" y="6" width="8" height="2" fill="#f59e0b"/>
+            <rect x="6" y="8" width="12" height="2" fill="#fbbf24"/>
+            <rect x="6" y="10" width="12" height="2" fill="#d97706"/>
+            <rect x="6" y="12" width="12" height="2" fill="#fbbf24"/>
+            <rect x="6" y="14" width="12" height="2" fill="#b45309"/>
+            <rect x="8" y="16" width="8" height="2" fill="#d97706"/>
+            <rect x="4" y="11" width="16" height="1" fill="#cffafe"/>
+            <rect x="17" y="10" width="3" height="2" fill="#67e8f9"/>
+            <rect x="20" y="9" width="2" height="2" fill="#67e8f9"/>
+        </svg>
+
+        <!-- 우상단: 픽셀 나선 은하 -->
+        <svg class="absolute top-16 right-4 sm:right-12 w-24 h-24 sm:w-32 sm:h-32 celestial-float-slow" viewBox="0 0 24 24" shape-rendering="crispEdges">
+            <rect x="10" y="10" width="4" height="4" fill="#fef08a"/>
+            <rect x="9" y="11" width="6" height="2" fill="#fde047"/>
+            <rect x="8" y="8" width="4" height="2" fill="#c084fc"/>
+            <rect x="6" y="9" width="3" height="2" fill="#a855f7"/>
+            <rect x="5" y="11" width="2" height="3" fill="#7e22ce"/>
+            <rect x="12" y="14" width="4" height="2" fill="#c084fc"/>
+            <rect x="15" y="13" width="3" height="2" fill="#a855f7"/>
+            <rect x="17" y="10" width="2" height="3" fill="#7e22ce"/>
+            <rect x="11" y="6" width="5" height="1" fill="#60a5fa"/>
+            <rect x="8" y="17" width="5" height="1" fill="#60a5fa"/>
+        </svg>
+
+        <!-- 좌하단: 픽셀 블랙홀 & 강착원반 -->
+        <svg class="absolute bottom-14 left-3 sm:left-12 w-24 h-24 sm:w-28 sm:h-28 celestial-float-slow" viewBox="0 0 24 24" shape-rendering="crispEdges">
+            <rect x="2" y="11" width="20" height="2" fill="#f97316"/>
+            <rect x="4" y="10" width="16" height="4" fill="#fb923c"/>
+            <rect x="7" y="7" width="10" height="10" fill="#ea580c"/>
+            <rect x="8" y="8" width="8" height="8" fill="#fef08a"/>
+            <rect x="9" y="9" width="6" height="6" fill="#000000"/>
+        </svg>
+
+        <!-- 우하단: 픽셀 초승달 성운 & 별무리 -->
+        <svg class="absolute bottom-16 right-4 sm:right-12 w-24 h-24 sm:w-28 sm:h-28 celestial-float" viewBox="0 0 24 24" shape-rendering="crispEdges">
+            <rect x="9" y="5" width="6" height="2" fill="#f43f5e"/>
+            <rect x="7" y="7" width="4" height="2" fill="#fb7185"/>
+            <rect x="6" y="9" width="3" height="6" fill="#f43f5e"/>
+            <rect x="7" y="15" width="4" height="2" fill="#fb7185"/>
+            <rect x="9" y="17" width="6" height="2" fill="#f43f5e"/>
+            <rect x="12" y="10" width="3" height="4" fill="#38bdf8"/>
+            <rect x="13" y="11" width="1" height="2" fill="#ffffff"/>
+            <rect x="18" y="6" width="2" height="2" fill="#fde047"/>
+            <rect x="4" y="18" width="2" height="2" fill="#67e8f9"/>
+        </svg>
+    </div>
+
+    <!-- 상단 타이틀 바 -->
+    <header class="w-full bg-[#111521] border-b-4 border-[#45a29e] px-4 py-3 flex flex-wrap items-center justify-between gap-2 z-10 shadow-[0_4px_0_#000]">
+        <div class="flex items-center gap-3">
+            <!-- 8비트 픽셀 로켓 SVG 아이콘 -->
+            <svg class="w-8 h-8 shrink-0" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                <rect x="7" y="1" width="2" height="2" fill="#f43f5e"/>
+                <rect x="6" y="3" width="4" height="2" fill="#f8fafc"/>
+                <rect x="5" y="5" width="6" height="5" fill="#e2e8f0"/>
+                <rect x="7" y="6" width="2" height="2" fill="#38bdf8"/>
+                <rect x="3" y="8" width="2" height="3" fill="#f43f5e"/>
+                <rect x="11" y="8" width="2" height="3" fill="#f43f5e"/>
+                <rect x="6" y="10" width="4" height="2" fill="#94a3b8"/>
+                <rect x="6" y="12" width="4" height="2" fill="#f59e0b"/>
+                <rect x="7" y="14" width="2" height="2" fill="#ef4444"/>
+            </svg>
+            <div>
+                <h1 class="text-lg sm:text-2xl text-[#66fcf1] tracking-wider drop-shadow-[2px_2px_0_#000]">
+                    SPACE MARBLE <span class="text-xs sm:text-sm text-amber-400">8-BIT</span>
+                </h1>
+                <p class="text-xs text-slate-400">천문학 퀴즈 보드게임 | 목표: 2바퀴 선착순 완주</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="round-badge" class="px-2.5 py-1.5 bg-[#0b0c10] border-2 border-[#45a29e] text-xs sm:text-sm text-[#66fcf1]">
+                TURN: 1
+            </span>
+            <button onclick="openManualModal()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm pixel-btn border-white">
+                설명서
+            </button>
+            <button onclick="openSetupModal()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs sm:text-sm pixel-btn border-slate-300">
+                새 게임
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 게임 컨테이너 -->
+    <main class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start z-10">
+        
+        <!-- 왼쪽/중앙: 24칸 정사각형 보드판 (7x7 외곽 트랙) -->
+        <div class="lg:col-span-7 xl:col-span-8 w-full flex justify-center">
+            <div class="w-full max-w-[680px] pixel-box p-2 sm:p-3">
+                <div id="board-grid" class="board-grid w-full">
+                    <!-- 자바스크립트로 24개 외곽 타일과 중앙 우주 제어실 생성 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 오른쪽: 플레이어 현황판, 주사위 컨트롤, 탐사 로그 -->
+        <div class="lg:col-span-5 xl:col-span-4 w-full flex flex-col gap-4">
+            
+            <!-- 현재 턴 & 주사위 액션 카드 -->
+            <div class="pixel-box p-4 flex flex-col items-center text-center">
+                <div class="w-full flex items-center justify-between mb-3 pb-2 border-b-2 border-slate-700">
+                    <span class="text-xs text-slate-400">ACTIVE UNIT</span>
+                    <span id="current-player-badge" class="px-3 py-1 text-sm bg-cyan-500 text-black font-bold border-2 border-white">
+                        탐사대 1
+                    </span>
+                </div>
+
+                <div class="flex items-center justify-center gap-6 my-2">
+                    <div id="dice-display" class="dice-box font-arcade">
+                        ?
+                    </div>
+                    <div class="text-left">
+                        <p id="action-hint" class="text-sm text-slate-200 mb-2 leading-snug">
+                            주사위를 굴려<br>우주 탐사를 시작하세요!
+                        </p>
+                        <button id="roll-btn" onclick="handleRollDice()" class="px-5 py-3 bg-cyan-600 hover:bg-cyan-500 text-white text-sm sm:text-base pixel-btn border-white">
+                            ▶ 주사위 굴리기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 플레이어 순위 및 바퀴 현황 -->
+            <div class="pixel-box p-4">
+                <h2 class="text-sm text-[#66fcf1] mb-3 pb-1 border-b-2 border-slate-700 flex items-center justify-between">
+                    <span>■ 탐사대 현황 (목표 2바퀴)</span>
+                    <span class="text-xs text-slate-400">총 24칸</span>
+                </h2>
+                <div id="players-list" class="space-y-2">
+                    <!-- 자바스크립트로 플레이어 카드 렌더링 -->
+                </div>
+            </div>
+
+            <!-- 실시간 우주 탐사 로그 -->
+            <div class="pixel-box p-4 flex-1">
+                <h2 class="text-sm text-[#66fcf1] mb-2 pb-1 border-b-2 border-slate-700">
+                    ■ 탐사 시스템 로그
+                </h2>
+                <div id="game-log" class="h-40 overflow-y-auto space-y-1.5 text-xs sm:text-sm pr-1 font-mono">
+                    <div class="text-slate-400">&gt; 시스템 초기화 완료.</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 모달 1: 게임 시작 & 게임 설명서 (15초 의무 열람) -->
+    <!-- ========================================== -->
+    <div id="setup-modal" class="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-3 sm:p-6">
+        <div class="pixel-box max-w-4xl w-full p-5 sm:p-7 text-center">
+            <h2 class="text-2xl sm:text-3xl text-[#66fcf1] mb-1 drop-shadow-[2px_2px_0_#000]">게임 설명서</h2>
+            <p class="text-sm sm:text-base text-amber-300 mb-4">
+                아래 핵심 규칙 카드를 확인해 주세요! (5초 후 로비 입장 버튼 활성화)
+            </p>
+
+            <!-- 아이콘·도표·배지로 한눈에 들어오는 설명서 본문 -->
+            <div id="setup-manual-scroll" class="bg-[#0b0c10] border-2 border-[#45a29e] p-4 sm:p-5 mb-4 text-left space-y-4 max-h-[56vh] overflow-y-auto">
+                
+                <!-- 1. 핵심 룰 3줄 요약 배지 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+                    <div class="bg-[#141824] border-2 border-yellow-400 p-3">
+                        <div class="text-2xl mb-1">🏆</div>
+                        <div class="text-yellow-300 text-base sm:text-lg mb-1">2바퀴 선착순</div>
+                        <div class="text-xs sm:text-sm text-slate-300">6모둠 중 가장 먼저 2바퀴 완주!</div>
+                    </div>
+                    <div class="bg-[#141824] border-2 border-emerald-400 p-3">
+                        <div class="text-2xl mb-1">⭕</div>
+                        <div class="text-emerald-400 text-base sm:text-lg mb-1">퀴즈 정답 = 전진</div>
+                        <div class="text-xs sm:text-sm text-slate-300">주사위 눈만큼 앞으로 이동</div>
+                    </div>
+                    <div class="bg-[#141824] border-2 border-rose-400 p-3">
+                        <div class="text-2xl mb-1">❌</div>
+                        <div class="text-rose-400 text-base sm:text-lg mb-1">퀴즈 오답 = 후진</div>
+                        <div class="text-xs sm:text-sm text-slate-300">주사위 눈 절반(내림) 뒤로</div>
+                    </div>
+                </div>
+
+                <!-- 2. 특수 칸 도표 (웜홀 전진 vs 우주 재난 후진) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- 웜홀 가속 (전진) -->
+                    <div class="bg-cyan-950/60 border-2 border-cyan-400 p-3.5">
+                        <div class="flex items-center gap-2 text-cyan-300 text-base sm:text-lg mb-2.5 border-b border-cyan-800 pb-1.5">
+                            <span>🚀</span>
+                            <span>[UP] 웜홀 도약 (전진)</span>
+                        </div>
+                        <div class="space-y-2 text-sm sm:text-base">
+                            <div class="flex justify-between items-center bg-black/40 px-2.5 py-1.5">
+                                <span class="text-cyan-100">3번 웜홀 가속</span>
+                                <span class="text-yellow-300 font-bold">+4칸 ▶ 7번</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-black/40 px-2.5 py-1.5">
+                                <span class="text-cyan-100">10번 초공간 도약</span>
+                                <span class="text-yellow-300 font-bold">+5칸 ▶ 15번</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-black/40 px-2.5 py-1.5">
+                                <span class="text-cyan-100">17번 중력 도움</span>
+                                <span class="text-yellow-300 font-bold">+3칸 ▶ 20번</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 우주 재난 (후진) -->
+                    <div class="bg-rose-950/60 border-2 border-rose-400 p-3.5">
+                        <div class="flex items-center gap-2 text-rose-300 text-base sm:text-lg mb-2.5 border-b border-rose-800 pb-1.5">
+                            <span>🌪️</span>
+                            <span>[DN] 우주 재난 (후진)</span>
+                        </div>
+                        <div class="space-y-2 text-sm sm:text-base">
+                            <div class="flex justify-between items-center bg-black/40 px-2.5 py-1.5">
+                                <span class="text-rose-100">8번 중력 소용돌이</span>
+                                <span class="text-amber-300 font-bold">-3칸 ◀ 5번</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-black/40 px-2.5 py-1.5">
+                                <span class="text-rose-100">15번 태양풍 폭풍</span>
+                                <span class="text-amber-300 font-bold">-4칸 ◀ 11번</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-black/40 px-2.5 py-1.5">
+                                <span class="text-rose-100">22번 블랙홀 인력</span>
+                                <span class="text-amber-300 font-bold">-5칸 ◀ 17번</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 찬스 카드 & 히든 문제 요약 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-amber-950/60 border-2 border-amber-400 p-3.5">
+                        <div class="flex items-center gap-2 text-amber-300 text-base sm:text-lg mb-2">
+                            <span>🃏</span>
+                            <span>[?] 찬스 칸 (5, 12, 20번)</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
+                            <span class="bg-black/50 border border-amber-500/60 px-2 py-1 text-white">🔄 선수 위치 교환</span>
+                            <span class="bg-black/50 border border-emerald-500/60 px-2 py-1 text-emerald-300">⏩ +3~4칸 전진</span>
+                            <span class="bg-black/50 border border-rose-500/60 px-2 py-1 text-rose-300">⏪ -2~3칸 후진</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-purple-950/60 border-2 border-purple-400 p-3.5">
+                        <div class="flex items-center gap-2 text-purple-300 text-base sm:text-lg mb-2">
+                            <span>🌌</span>
+                            <span>★ 초희귀 히든 퀴즈</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
+                            <span class="bg-black/50 border border-yellow-400/60 px-2 py-1 text-yellow-300">완벽 정답 = 1바퀴(+24)</span>
+                            <span class="bg-black/50 border border-cyan-400/60 px-2 py-1 text-cyan-300">부분 인정 = 반바퀴(+12)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 맨 아래 확인 버튼 영역 -->
+                <div class="pt-3 border-t-2 border-slate-700 text-center">
+                    <button id="start-game-btn" onclick="openLobbyModal()" disabled
+                        class="w-full py-4 bg-slate-700 text-slate-400 pixel-btn border-slate-500 text-base sm:text-lg cursor-not-allowed">
+                        ⏳ 설명서 확인 중... (5초 후 활성화)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 모달 1-2: 로비 화면 (1모둠~6모둠 입장 & 모둠 랭킹) -->
+    <!-- ========================================== -->
+    <div id="lobby-modal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-3 sm:p-6">
+        <div class="pixel-box max-w-4xl w-full p-5 sm:p-7 max-h-[90vh] overflow-y-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-[#45a29e]">
+                <div>
+                    <h2 class="text-xl sm:text-2xl text-[#66fcf1] drop-shadow-[2px_2px_0_#000]">🚀 우주 탐사 로비 (1모둠 ~ 6모둠)</h2>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-1">모둠 현황과 실시간 모둠 랭킹을 확인하고 탐사를 시작하세요!</p>
+                </div>
+                <button onclick="openSetupModal()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs text-white pixel-btn border-slate-300">
+                    설명서 다시보기
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                <!-- 왼쪽: 1모둠 ~ 6모둠 현황 패널 -->
+                <div class="md:col-span-7 bg-[#0b0c10] border-2 border-[#45a29e] p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-sm sm:text-base text-amber-300 font-bold">■ 참가 모둠 현황 (1모둠 ~ 6모둠)</span>
+                    </div>
+
+                    <div id="lobby-teams-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4">
+                        <!-- 자바스크립트로 1모둠~6모둠 카드 생성 -->
+                    </div>
+
+                    <button onclick="startGame(6)" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white text-base sm:text-lg pixel-btn border-white">
+                        ▶ 6모둠 전체 탐사 출발!
+                    </button>
+                </div>
+
+                <!-- 오른쪽: 모둠 종합 랭킹 보드 -->
+                <div class="md:col-span-5 bg-[#0b0c10] border-2 border-yellow-400 p-4">
+                    <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-700">
+                        <span class="text-sm sm:text-base text-yellow-300 font-bold">🏆 모둠 명예의 전당 랭킹</span>
+                        <span class="text-[11px] text-slate-400">우승/진행도 기준</span>
+                    </div>
+                    <div id="lobby-ranking-list" class="space-y-2 text-xs sm:text-sm">
+                        <!-- 자바스크립트로 1모둠~6모둠 랭킹 표시 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 모달 2: 게임 중 언제든 열 수 있는 게임 설명서 팝업 -->
+    <!-- ========================================== -->
+    <div id="manual-modal" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
+        <div class="pixel-box max-w-2xl w-full p-5 sm:p-6 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4 pb-2 border-b-2 border-[#45a29e]">
+                <h2 class="text-lg sm:text-xl text-[#66fcf1]">■ 게임 설명서</h2>
+                <button onclick="closeManualModal()" class="px-3 py-1 bg-rose-700 hover:bg-rose-600 text-white text-xs pixel-btn border-white">
+                    X 닫기
+                </button>
+            </div>
+
+            <div class="space-y-3 text-sm sm:text-base">
+                <div class="bg-[#0b0c10] border-2 border-slate-700 p-3">
+                    <h3 class="text-yellow-300 mb-1.5">▶ 기본 이동 & 승리 규칙</h3>
+                    <ul class="text-slate-300 space-y-1 text-xs sm:text-sm">
+                        <li>• 1모둠~6모둠까지 순서대로 주사위(1~6)를 굴려 랜덤 과학 문제를 풉니다.</li>
+                        <li>• <span class="text-emerald-400">정답</span>: 주사위 눈만큼 <b>전진</b> / <span class="text-rose-400">오답</span>: 주사위 눈의 절반(내림)만큼 <b>후진</b></li>
+                        <li>• 24칸 트랙을 가장 먼저 <b>2바퀴</b> 완주하는 모둠이 1등입니다.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-[#0b0c10] border-2 border-cyan-600 p-3">
+                    <h3 class="text-cyan-300 mb-1.5">▶ [UP] 웜홀 도약 칸 (앞으로 점프)</h3>
+                    <ul class="text-slate-300 space-y-1 text-xs sm:text-sm">
+                        <li>• <b>3번 웜홀 가속</b> → +4칸 전진 (7번 이동)</li>
+                        <li>• <b>10번 초공간 도약</b> → +5칸 전진 (15번 이동)</li>
+                        <li>• <b>17번 중력 도움</b> → +3칸 전진 (20번 이동)</li>
+                    </ul>
+                </div>
+
+                <div class="bg-[#0b0c10] border-2 border-rose-600 p-3">
+                    <h3 class="text-rose-300 mb-1.5">▶ [DN] 우주 재난 칸 (뒤로 밀려남)</h3>
+                    <ul class="text-slate-300 space-y-1 text-xs sm:text-sm">
+                        <li>• <b>8번 중력 소용돌이</b> → -3칸 후진 (5번 이동)</li>
+                        <li>• <b>15번 태양풍 폭풍</b> → -4칸 후진 (11번 이동)</li>
+                        <li>• <b>22번 블랙홀 인력</b> → -5칸 후진 (17번 이동)</li>
+                    </ul>
+                </div>
+
+                <div class="bg-[#0b0c10] border-2 border-amber-500 p-3">
+                    <h3 class="text-amber-300 mb-1.5">▶ [?] 찬스 카드 & ★ 히든 퀴즈</h3>
+                    <ul class="text-slate-300 space-y-1 text-xs sm:text-sm">
+                        <li>• <b>5, 12, 20번 찬스 칸</b>: 다른 선수와 위치 교환 또는 n칸 전/후진</li>
+                        <li>• <b>초희귀 히든 문제</b>: 거대 은하단의 명칭을 정확히 맞히면 최대 <b>1바퀴(+24칸)</b> 대도약!</li>
+                    </ul>
+                </div>
+            </div>
+
+            <button onclick="closeManualModal()" class="mt-4 w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white text-sm pixel-btn border-white">
+                확인 완료 (게임으로 돌아가기)
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 모달 3: 과학 퀴즈 출제 창 -->
+    <!-- ========================================== -->
+    <div id="quiz-modal" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
+        <div class="pixel-box max-w-lg w-full p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-slate-700 gap-2">
+                <span id="quiz-badge" class="px-2.5 py-1 bg-cyan-950 text-cyan-300 border-2 border-cyan-500 text-xs">
+                    ASTRONOMY QUIZ
+                </span>
+                <span id="quiz-timer-badge" class="px-2.5 py-1 bg-amber-950 text-amber-300 border-2 border-amber-400 text-xs sm:text-sm font-bold">
+                    ⏱ 15초
+                </span>
+                <span id="quiz-dice-info" class="text-xs sm:text-sm text-amber-400">
+                    주사위: 0 (정답 +0 / 오답 -0)
+                </span>
+            </div>
+
+            <h3 id="quiz-question" class="text-base sm:text-lg text-white leading-relaxed mb-5">
+                문제가 여기에 표시됩니다.
+            </h3>
+
+            <!-- 객관식 보기 영역 -->
+            <div id="quiz-choices" class="hidden space-y-2.5 mb-4"></div>
+
+            <!-- 주관식 입력 영역 -->
+            <div id="quiz-subjective" class="hidden mb-4">
+                <input type="text" id="subjective-input" placeholder="정답을 입력하세요..."
+                    class="w-full px-3 py-2.5 bg-[#0b0c10] border-2 border-[#45a29e] text-white text-sm sm:text-base focus:outline-none focus:border-amber-400 mb-3"
+                    onkeydown="if(event.key === 'Enter') submitSubjectiveQuiz()">
+                <button onclick="submitSubjectiveQuiz()" class="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white text-sm pixel-btn border-white">
+                    ▶ 정답 제출하기
+                </button>
+            </div>
+
+            <!-- 정답 판정 피드백 영역 -->
+            <div id="quiz-feedback" class="hidden p-3 border-2 text-sm text-center"></div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 모달 4: 찬스 카드 뽑기 & 대상 선택 창 -->
+    <!-- ========================================== -->
+    <div id="card-modal" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
+        <div class="pixel-box-amber max-w-md w-full p-6 text-center">
+            <div class="text-amber-400 text-xs mb-1 font-arcade">[ CHANCE CARD ]</div>
+            <h3 id="card-title" class="text-xl text-yellow-300 mb-2">카드 제목</h3>
+            <p id="card-desc" class="text-sm text-slate-200 mb-4">카드 설명</p>
+            <div id="swap-targets" class="hidden space-y-2 mb-4 text-left"></div>
+            <button id="card-apply-btn" onclick="applyDrawnCard()" class="w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-sm pixel-btn border-white">
+                ▶ 효과 적용하기
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 모달 5: 최종 우승 및 모둠 랭킹 결과 창 -->
+    <!-- ========================================== -->
+    <div id="win-modal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
+        <div class="pixel-box max-w-md w-full p-6 text-center">
+            <div class="text-3xl mb-2">🏆</div>
+            <h2 id="winner-name" class="text-2xl text-yellow-300 mb-1">1모둠 1등 우승!</h2>
+            <p class="text-xs text-slate-400 mb-4">최종 모둠 탐사 순위 (로비 랭킹에 자동 반영됨)</p>
+            <div id="final-standings" class="bg-[#0b0c10] border-2 border-slate-700 p-3 mb-5 text-left text-sm space-y-1"></div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="openLobbyModal()" class="py-3 bg-amber-600 hover:bg-amber-500 text-white text-sm pixel-btn border-white">
+                    로비 & 랭킹 보기
+                </button>
+                <button onclick="startGame(6)" class="py-3 bg-emerald-600 hover:bg-emerald-500 text-white text-sm pixel-btn border-white">
+                    바로 다시 하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 7x7 외곽 24칸 정사각형 보드 좌표 & 타일 정의
+        // ==========================================
+        const BOARD_COORDS = [
+            // 상단 행 (1 ~ 7)
+            { r: 1, c: 1 }, { r: 1, c: 2 }, { r: 1, c: 3 }, { r: 1, c: 4 }, { r: 1, c: 5 }, { r: 1, c: 6 }, { r: 1, c: 7 },
+            // 우측 열 (8 ~ 12)
+            { r: 2, c: 7 }, { r: 3, c: 7 }, { r: 4, c: 7 }, { r: 5, c: 7 }, { r: 6, c: 7 },
+            // 하단 행 (13 ~ 19, 우 -> 좌)
+            { r: 7, c: 7 }, { r: 7, c: 6 }, { r: 7, c: 5 }, { r: 7, c: 4 }, { r: 7, c: 3 }, { r: 7, c: 2 }, { r: 7, c: 1 },
+            // 좌측 열 (20 ~ 24, 하 -> 상)
+            { r: 6, c: 1 }, { r: 5, c: 1 }, { r: 4, c: 1 }, { r: 3, c: 1 }, { r: 2, c: 1 }
+        ];
+
+        const TILES = [
+            { num: 1, name: '출발 기지', type: 'start', tag: 'START', color: 'bg-emerald-950 border-emerald-400' },
+            { num: 2, name: '연주 시차', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 3, name: '웜홀 가속', type: 'ladder', tag: 'UP +4', move: 4, color: 'bg-cyan-950 border-cyan-400' },
+            { num: 4, name: '파섹 관측', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 5, name: '찬스 카드', type: 'card', tag: '? CARD', color: 'bg-amber-950 border-amber-400' },
+            { num: 6, name: '겉보기 등급', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 7, name: '절대 등급', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 8, name: '중력 소용돌이', type: 'trap', tag: 'DN -3', move: -3, color: 'bg-rose-950 border-rose-400' },
+            { num: 9, name: '표면 온도', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 10, name: '초공간 도약', type: 'ladder', tag: 'UP +5', move: 5, color: 'bg-cyan-950 border-cyan-400' },
+            { num: 11, name: '베셀 61번별', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 12, name: '찬스 카드', type: 'card', tag: '? CARD', color: 'bg-amber-950 border-amber-400' },
+            { num: 13, name: '우리은하', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 14, name: '나선팔', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 15, name: '태양풍 폭풍', type: 'trap', tag: 'DN -4', move: -4, color: 'bg-rose-950 border-rose-400' },
+            { num: 16, name: '산개 성단', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 17, name: '중력 도움', type: 'ladder', tag: 'UP +3', move: 3, color: 'bg-cyan-950 border-cyan-400' },
+            { num: 18, name: '구상 성단', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 19, name: '초승달 성운', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 20, name: '찬스 카드', type: 'card', tag: '? CARD', color: 'bg-amber-950 border-amber-400' },
+            { num: 21, name: '암흑 성운', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 22, name: '블랙홀 인력', type: 'trap', tag: 'DN -5', move: -5, color: 'bg-rose-950 border-rose-400' },
+            { num: 23, name: '안드로메다', type: 'normal', tag: '', color: 'bg-[#161c2e]' },
+            { num: 24, name: '팽창 우주', type: 'normal', tag: '', color: 'bg-[#161c2e]' }
+        ];
+
+        // 2. 천문학 문제 은행
+        const NORMAL_CORE_QUESTION = {
+            id: 2,
+            type: 'subjective',
+            question: '[핵심 문제] 태양계는 우리은하 중심에서 몇 pc 떨어져 있을까요? (단위 포함)',
+            answers: ['8500', '8500pc', '약8500pc', '8,500', '8,500pc'],
+            displayAnswer: '8500 pc'
+        };
+
+        // 히든 문제 풀 (약칭 노출을 제거한 버전)
+        const HIDDEN_QUESTIONS = [
+            {
+                id: 5,
+                type: 'rare_subjective',
+                question: '[★ 초희귀 히든 문제 ★] 처녀자리 방향으로 지구에서 약 45억 광년 떨어진 곳에 위치한, 우주에서 가장 밝은 X선을 방출하고 가장 무거운 축에 속하는 거대 은하단의 명칭은?',
+                fullAnswers: ['rxj1347.5-1145', 'rxj1347.51145'],
+                shortAnswers: ['rxj1347'],
+                displayAnswer: 'RX J1347.5-1145'
+            },
+            {
+                id: 1,
+                type: 'hidden_subjective',
+                question: '[★ 히든 문제 ★] 초승달 성운이 위치한 별자리는 무엇일까요? (정답 시 주사위 + 3칸 전진!)',
+                answers: ['백조자리', '백조'],
+                displayAnswer: '백조자리'
+            },
+            {
+                id: 3,
+                type: 'hidden_multiple',
+                question: '[★ 히든 문제 ★] 1957년 인류 최초로 발사된 인공위성의 이름은 무엇일까요? (정답 시 주사위 + 3칸 전진!)',
+                choices: ['아폴로 11호', '보이저 1호', '스푸트니크 1호', '허블 우주 망원경', '익스플로러 1호'],
+                answerIndex: 2,
+                displayAnswer: '스푸트니크 1호'
+            },
+            {
+                id: 4,
+                type: 'hidden_multiple',
+                question: '[★ 히든 문제 ★] 멀리 있는 외부 은하의 멀어지는 속도가 빠른 이유는 무엇일까요? (정답 시 주사위 + 3칸 전진!)',
+                choices: [
+                    '우리은하의 중심 블랙홀이 밀어내기 때문에',
+                    '암흑 에너지의 인력 때문에',
+                    '태양풍의 복사압이 은하를 밀어내기 때문에',
+                    '은하들의 자전 속도가 빨라지기 때문에',
+                    '성간 물질의 마찰이 사라지기 때문에'
+                ],
+                answerIndex: 1,
+                displayAnswer: '암흑 에너지의 인력 때문에'
+            },
+            {
+                id: 6,
+                type: 'hidden_subjective',
+                question: '[★ 히든 문제 ★] 안드로메다 은하가 우리은하 밖의 천체라고 주장한 사람은 누구일까요? (정답 시 주사위 + 3칸 전진!)',
+                answers: ['커티스', '히버커티스', 'curtis'],
+                displayAnswer: '커티스'
+            }
+        ];
+
+        // 교과서(282~303쪽) 대량 문제 풀
+        const EXTRA_QUESTIONS = [
+            // --- [쉬운 기초 문제 파트 - 약 70%] ---
+            {
+                type: 'multiple',
+                question: '[쉬움 · 282쪽] 관측자와의 거리가 가까울수록 물체의 시차는 어떻게 될까요?',
+                choices: ['더 커진다', '더 작아진다', '변하지 않는다'],
+                answerIndex: 0,
+                displayAnswer: '더 커진다'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 282쪽] 오른눈과 왼눈을 번갈아 감았을 때 팔을 구부린 연필과 편 연필 중 시차가 더 큰 것은?',
+                choices: ['팔을 구부렸을 때 (가까울 때)', '팔을 폈을 때 (멀 때)', '둘 다 똑같다'],
+                answerIndex: 0,
+                displayAnswer: '팔을 구부렸을 때'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 283쪽] 지구가 태양 주위를 1년 동안 공전하면서 6개월 간격으로 측정한 시차의 절반은?',
+                choices: ['연주 시차', '일주 운동', '자전 주기'],
+                answerIndex: 0,
+                displayAnswer: '연주 시차'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 283쪽] 매우 멀리 있는 별은 연주 시차가 너무 작아서 연주 시차로 거리를 구할 수 있다? 없다?',
+                choices: ['구할 수 없다', '구할 수 있다', '낮에만 구할 수 있다'],
+                answerIndex: 0,
+                displayAnswer: '구할 수 없다'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 284쪽] 광원으로부터 거리가 멀어질수록 빛의 밝기는 어떻게 변할까요?',
+                choices: ['점점 어두워진다', '점점 밝아진다', '변하지 않는다'],
+                answerIndex: 0,
+                displayAnswer: '점점 어두워진다'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 286쪽] 밤하늘에서 우리 눈에 가장 밝게 보이는 별은 몇 등급일까요?',
+                choices: ['1등급 (숫자가 작을수록 밝음)', '6등급 (숫자가 클수록 밝음)', '100등급'],
+                answerIndex: 0,
+                displayAnswer: '1등급'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 286쪽] 우리 눈에 보이는 별의 밝기를 등급으로 나타낸 것을 무엇이라고 할까요?',
+                choices: ['겉보기 등급', '절대 등급', '표면 등급'],
+                answerIndex: 0,
+                displayAnswer: '겉보기 등급'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 287쪽] 별의 실제 밝기를 비교하기 위해 모든 별이 10 pc 거리에 있다고 가정한 등급은?',
+                choices: ['절대 등급', '겉보기 등급', '표면 등급'],
+                answerIndex: 0,
+                displayAnswer: '절대 등급'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 287쪽] 10 pc 거리에 있는 별은 겉보기 등급과 절대 등급이 어떨까요?',
+                choices: ['서로 같다', '겉보기 등급이 더 크다', '절대 등급이 더 크다'],
+                answerIndex: 0,
+                displayAnswer: '서로 같다'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 287쪽] 북극성과 시리우스 중 우리 눈에 더 밝게(겉보기 등급이 작게) 보이는 별은?',
+                choices: ['시리우스 (-1.5등급)', '북극성 (2.1등급)', '밝기가 같다'],
+                answerIndex: 0,
+                displayAnswer: '시리우스 (-1.5등급)'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 289쪽] 별의 표면 온도가 가장 높을 때 띠는 색깔은 무엇일까요?',
+                choices: ['파란색', '붉은색', '노란색'],
+                answerIndex: 0,
+                displayAnswer: '파란색'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 289쪽] 우리가 낮에 볼 수 있는 별인 태양은 무슨 색깔로 보일까요?',
+                choices: ['노란색', '파란색', '초록색'],
+                answerIndex: 0,
+                displayAnswer: '노란색'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 289쪽] 표면 온도가 낮은 별은 주로 무슨 색깔을 띨까요?',
+                choices: ['붉은색', '파란색', '하얀색'],
+                answerIndex: 0,
+                displayAnswer: '붉은색'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 289쪽] 별의 색깔이 서로 다르게 나타나는 가장 큰 까닭은 무엇일까요?',
+                choices: ['표면 온도가 다르기 때문', '지구와의 거리가 다르기 때문', '크기가 다르기 때문'],
+                answerIndex: 0,
+                displayAnswer: '표면 온도가 다르기 때문'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 290쪽] 인류 최초로 별의 연주 시차를 측정하여 지구의 공전을 증명한 천문학자는?',
+                choices: ['베셀', '갈릴레이', '뉴턴'],
+                answerIndex: 0,
+                displayAnswer: '베셀'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 293쪽] 태양계가 속해 있는 거대한 별들의 집단을 무엇이라고 할까요?',
+                choices: ['우리은하', '안드로메다 은하', '오리온 성운'],
+                answerIndex: 0,
+                displayAnswer: '우리은하'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 293쪽] 지구에서 바라본 우리은하의 일부가 밤하늘에 띠 모양으로 보이는 것은?',
+                choices: ['은하수', '오로라', '혜성 꼬리'],
+                answerIndex: 0,
+                displayAnswer: '은하수'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 295쪽] 우리은하를 위에서 내려다보았을 때 소용돌이 모양으로 뻗어 있는 구조는?',
+                choices: ['나선팔', '삼각뿔', '정육면체'],
+                answerIndex: 0,
+                displayAnswer: '나선팔'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 295쪽] 우리은하를 옆에서 바라보았을 때 중심부가 볼록한 어떤 모양일까요?',
+                choices: ['원반 모양', '정사각형 모양', '십자가 모양'],
+                answerIndex: 0,
+                displayAnswer: '원반 모양'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 295쪽] 우리나라에서 은하수가 가장 두껍고 뚜렷하게 잘 보이는 계절은?',
+                choices: ['여름철', '겨울철', '봄철'],
+                answerIndex: 0,
+                displayAnswer: '여름철'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 296쪽] 별과 별 사이의 공간에 분포하는 가스나 티끌 등을 무엇이라고 할까요?',
+                choices: ['성간 물질', '암석 물질', '인공 위성'],
+                answerIndex: 0,
+                displayAnswer: '성간 물질'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 296쪽] 별과 별 사이에 가스나 티끌이 많이 모여 구름처럼 뿌옇게 보이는 천체는?',
+                choices: ['성운', '행성', '인공위성'],
+                answerIndex: 0,
+                displayAnswer: '성운'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 296쪽] 성간 물질이 주변 별빛을 받아 가열되어 스스로 빛을 내는 성운은?',
+                choices: ['방출 성운', '암흑 성운', '반사 성운'],
+                answerIndex: 0,
+                displayAnswer: '방출 성운'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 296쪽] 성간 물질이 주변 별빛을 반사하여 밝게 보이는 성운은?',
+                choices: ['반사 성운', '암흑 성운', '방출 성운'],
+                answerIndex: 0,
+                displayAnswer: '반사 성운'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 296쪽] 성간 물질이 뒤쪽에서 오는 별빛을 가려서 어둡게 보이는 성운은?',
+                choices: ['암흑 성운', '반사 성운', '방출 성운'],
+                answerIndex: 0,
+                displayAnswer: '암흑 성운'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 297쪽] 수많은 별들이 공 모양으로 빽빽하게 모여 있는 성단은 무엇일까요?',
+                choices: ['구상 성단', '산개 성단', '초승달 성운'],
+                answerIndex: 0,
+                displayAnswer: '구상 성단'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 297쪽] 수십~수만 개의 별이 비교적 엉성하게 모여 있으며 파란색 별이 많은 성단은?',
+                choices: ['산개 성단', '구상 성단', '암흑 성운'],
+                answerIndex: 0,
+                displayAnswer: '산개 성단'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 300쪽] 우리은하 밖에 있는 수많은 다른 은하들을 무엇이라고 할까요?',
+                choices: ['외부 은하', '태양계', '소행성대'],
+                answerIndex: 0,
+                displayAnswer: '외부 은하'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 301쪽] 풍선 표면에 붙임딱지를 붙이고 바람을 불어 넣으면 붙임딱지 사이의 거리는?',
+                choices: ['서로 멀어진다', '서로 가까워진다', '그대로이다'],
+                answerIndex: 0,
+                displayAnswer: '서로 멀어진다'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 302쪽] 허블이 외부 은하를 관측하여 알아낸 현재 우주의 모습은?',
+                choices: ['우주는 점점 팽창하고 있다', '우주는 점점 줄어들고 있다', '우주는 멈춰 있다'],
+                answerIndex: 0,
+                displayAnswer: '우주는 점점 팽창하고 있다'
+            },
+            {
+                type: 'multiple',
+                question: '[쉬움 · 302쪽] 팽창하는 우주에는 특정한 중심이 있다? 없다?',
+                choices: ['중심이 없다', '우리은하가 중심이다', '태양이 중심이다'],
+                answerIndex: 0,
+                displayAnswer: '중심이 없다'
+            },
+
+            // --- [어려움 · 교과서 세부 심화 문제 파트 - 약 30%] ---
+            {
+                type: 'multiple',
+                question: '[심화 · 283쪽] 각도의 단위에서 1°(도)는 몇 ″(초)와 같을까요?',
+                choices: ['3600″(초)', '60″(초)', '600″(초)'],
+                answerIndex: 0,
+                displayAnswer: '3600″(초) (1° = 60′, 1′ = 60″)'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 283쪽] 연주 시차가 1″인 별까지의 거리인 1 pc(파섹)은 약 몇 광년과 같을까요?',
+                choices: ['약 3.26광년', '약 1.5광년', '약 10광년'],
+                answerIndex: 0,
+                displayAnswer: '약 3.26광년'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 285쪽] 별에서 거리가 3배 멀어지면 단위 면적당 받는 별빛의 양은 몇 배가 될까요?',
+                choices: ['1/9배', '1/3배', '1/6배'],
+                answerIndex: 0,
+                displayAnswer: '1/9배 (거리의 제곱에 반비례)'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 286쪽] 1등급인 별은 6등급인 별보다 정확히 몇 배 더 밝을까요?',
+                choices: ['100배 (1등급 간 약 2.5배 차이)', '5배', '50배'],
+                answerIndex: 0,
+                displayAnswer: '100배 (1등급 간 약 2.5배씩 차이)'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 287쪽] 겉보기 등급에서 절대 등급을 뺀 값(겉보기 등급 - 절대 등급)이 0보다 작은 별의 거리는?',
+                choices: ['10 pc보다 가까이 있다', '10 pc보다 멀리 있다', '정확히 10 pc에 있다'],
+                answerIndex: 0,
+                displayAnswer: '10 pc보다 가까이 있다'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 287쪽] 교과서 그림(Ⅶ-5)에서 겉보기 등급이 0.0등급인 별은 무엇일까요?',
+                choices: ['직녀성', '시리우스', '북극성'],
+                answerIndex: 0,
+                displayAnswer: '직녀성 (겉보기 0.0, 절대 0.6)'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 289쪽] 오리온자리에서 청백색(파란색)을 띠며 베텔게우스보다 표면 온도가 높은 별은?',
+                choices: ['리겔', '시리우스', '북극성'],
+                answerIndex: 0,
+                displayAnswer: '리겔 (베텔게우스는 붉은색)'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 290쪽] 1837년 베셀이 최초로 연주 시차를 측정한 별의 이름과 측정된 거리는?',
+                choices: ['백조자리 61번 별 (약 10.4광년)', '큰곰자리 1번 별 (약 4.2광년)', '거문고자리 직녀성 (약 25광년)'],
+                answerIndex: 0,
+                displayAnswer: '백조자리 61번 별 (연주 시차 0.3″, 약 10.4광년)'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 292쪽] 제임스 웹 우주 망원경은 지구로부터 약 몇 km 떨어진 곳에서 우주를 관측할까요?',
+                choices: ['약 150만 km', '약 38만 km', '약 1억 5천만 km'],
+                answerIndex: 0,
+                displayAnswer: '약 150만 km'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 295쪽] 지름이 약 30,000 pc인 우리은하에서 은하 중심부가 위치한 별자리 방향은?',
+                choices: ['궁수자리 방향', '큰곰자리 방향', '작은곰자리 방향'],
+                answerIndex: 0,
+                displayAnswer: '궁수자리 방향'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 297쪽] 우리은하에서 구상 성단은 주로 어디에 분포할까요?',
+                choices: ['은하 중심부나 원반을 둘러싼 구 모양의 공간', '나선팔의 끝부분에만 분포', '태양계 내부에만 분포'],
+                answerIndex: 0,
+                displayAnswer: '은하 중심부나 원반을 둘러싼 구 모양의 공간'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 299쪽] 교과서 그림(299쪽)에 나오는 붉은색 방출 성운의 이름은 무엇일까요?',
+                choices: ['장미 성운', '마귀할멈 성운', '말머리 성운'],
+                answerIndex: 0,
+                displayAnswer: '장미 성운 (마귀할멈은 반사, 말머리는 암흑 성운)'
+            },
+            {
+                type: 'multiple',
+                question: '[심화 · 303쪽] 1924년 허블이 안드로메다 은하 속 변광성을 관측하여 외부 은하임을 밝혀낼 때 사용한 망원경은?',
+                choices: ['윌슨산 천문대 망원경', '제임스 웹 우주 망원경', '케플러 우주 망원경'],
+                answerIndex: 0,
+                displayAnswer: '윌슨산 천문대 망원경'
+            }
+        ];
+
+        // 3. 찬스 카드 종류
+        const CHANCE_CARDS = [
+            { title: '양자 텔레포트', desc: '다른 탐사대 1명을 선택해 서로의 위치를 맞바꿉니다!', action: 'swap' },
+            { title: '초광속 추진기', desc: '연료 부스터 가동! 앞으로 3칸 전진합니다.', action: 'move', value: 3 },
+            { title: '중력 슬링샷', desc: '행성 중력을 이용해 앞으로 4칸 전진합니다!', action: 'move', value: 4 },
+            { title: '운석 충돌 회피', desc: '긴급 회피 기동으로 뒤로 2칸 후진합니다.', action: 'move', value: -2 },
+            { title: '항법 장치 오류', desc: '좌표 계산 실수로 뒤로 3칸 후진합니다.', action: 'move', value: -3 }
+        ];
+
+        // 4. 게임 상태 변수 (1모둠 ~ 6모둠 총 6개 모둠)
+        const PLAYER_COLORS = [
+            {
+                bg: '#22d3ee',
+                badge: 'bg-cyan-400 text-black',
+                label: '로켓',
+                icon: '<svg viewBox="0 0 8 8" class="w-4 h-4 sm:w-5 sm:h-5" shape-rendering="crispEdges"><rect x="3" y="0" width="2" height="1" fill="#f43f5e"/><rect x="2" y="1" width="4" height="4" fill="#f8fafc"/><rect x="3" y="2" width="2" height="2" fill="#0284c7"/><rect x="1" y="4" width="1" height="2" fill="#f43f5e"/><rect x="6" y="4" width="1" height="2" fill="#f43f5e"/><rect x="2" y="5" width="4" height="1" fill="#94a3b8"/><rect x="3" y="6" width="2" height="2" fill="#fbbf24"/></svg>'
+            },
+            {
+                bg: '#f43f5e',
+                badge: 'bg-rose-500 text-white',
+                label: 'UFO',
+                icon: '<svg viewBox="0 0 8 8" class="w-4 h-4 sm:w-5 sm:h-5" shape-rendering="crispEdges"><rect x="2" y="2" width="4" height="2" fill="#a5f3fc"/><rect x="1" y="4" width="6" height="2" fill="#cbd5e1"/><rect x="0" y="5" width="8" height="1" fill="#94a3b8"/><rect x="2" y="5" width="1" height="1" fill="#fef08a"/><rect x="5" y="5" width="1" height="1" fill="#fef08a"/><rect x="2" y="6" width="4" height="1" fill="#334155"/></svg>'
+            },
+            {
+                bg: '#fbbf24',
+                badge: 'bg-amber-400 text-black',
+                label: '위성',
+                icon: '<svg viewBox="0 0 8 8" class="w-4 h-4 sm:w-5 sm:h-5" shape-rendering="crispEdges"><rect x="0" y="2" width="2" height="4" fill="#3b82f6"/><rect x="6" y="2" width="2" height="4" fill="#3b82f6"/><rect x="2" y="3" width="4" height="2" fill="#f8fafc"/><rect x="3" y="1" width="2" height="2" fill="#94a3b8"/><rect x="3" y="5" width="2" height="2" fill="#f59e0b"/></svg>'
+            },
+            {
+                bg: '#a3e635',
+                badge: 'bg-lime-400 text-black',
+                label: '탐사로봇',
+                icon: '<svg viewBox="0 0 8 8" class="w-4 h-4 sm:w-5 sm:h-5" shape-rendering="crispEdges"><rect x="3" y="0" width="2" height="1" fill="#f43f5e"/><rect x="1" y="1" width="6" height="4" fill="#f8fafc"/><rect x="2" y="2" width="1" height="1" fill="#0f172a"/><rect x="5" y="2" width="1" height="1" fill="#0f172a"/><rect x="2" y="5" width="4" height="2" fill="#94a3b8"/><rect x="1" y="6" width="1" height="2" fill="#334155"/><rect x="6" y="6" width="1" height="2" fill="#334155"/></svg>'
+            },
+            {
+                bg: '#c084fc',
+                badge: 'bg-purple-400 text-black',
+                label: '슈퍼스타',
+                icon: '<svg viewBox="0 0 8 8" class="w-4 h-4 sm:w-5 sm:h-5" shape-rendering="crispEdges"><rect x="3" y="0" width="2" height="2" fill="#fef08a"/><rect x="1" y="2" width="6" height="2" fill="#facc15"/><rect x="2" y="4" width="4" height="2" fill="#eab308"/><rect x="1" y="6" width="2" height="2" fill="#facc15"/><rect x="5" y="6" width="2" height="2" fill="#facc15"/></svg>'
+            },
+            {
+                bg: '#fb923c',
+                badge: 'bg-orange-400 text-black',
+                label: '고리행성',
+                icon: '<svg viewBox="0 0 8 8" class="w-4 h-4 sm:w-5 sm:h-5" shape-rendering="crispEdges"><rect x="2" y="1" width="4" height="6" fill="#fef08a"/><rect x="1" y="2" width="6" height="4" fill="#f59e0b"/><rect x="0" y="3" width="8" height="2" fill="#67e8f9"/><rect x="2" y="3" width="4" height="2" fill="#d97706"/></svg>'
+            }
+        ];
+
+        // 1모둠 ~ 6모둠 로비 입장 및 랭킹 데이터
+        let mySelectedGroup = null;
+        // 1모둠 ~ 6모둠 로비 현황 및 랭킹 데이터
+        let groupStats = Array.from({ length: 6 }, (_, i) => ({
+            groupNum: i + 1,
+            name: `${i + 1}모둠`,
+            wins: 0,
+            bestSteps: 0,
+            currentSteps: 0
+        }));
+
+        let players = [];
+        let currentPlayerIdx = 0;
+        let turnCount = 1;
+        let currentDice = 0;
+        let activeQuestion = null;
+        let pendingCard = null;
+        let isAnimating = false;
+        
+        // 중복 없는 셔플 큐 (일반 문제 큐 + 히든 문제 큐)
+        let normalQuestionDeck = [];
+        let hiddenQuestionDeck = [];
+        let lastAskedQuestionText = '';
+
+        let manualTimerInterval = null;
+        let quizTimerInterval = null;
+        let quizAnswered = false;
+
+        // ==========================================
+        // 피셔-예이츠(Fisher-Yates) 무작위 셔플 유틸리티
+        // ==========================================
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function resetQuestionDecks() {
+            normalQuestionDeck = shuffleArray([NORMAL_CORE_QUESTION, ...EXTRA_QUESTIONS]);
+            hiddenQuestionDeck = shuffleArray([...HIDDEN_QUESTIONS]);
+        }
+
+        // ==========================================
+        // 5. 설명서 15초 카운트다운 & 로비/랭킹 UI
+        // ==========================================
+        function startManualCountdown() {
+            const btn = document.getElementById('start-game-btn');
+            const scrollContainer = document.getElementById('setup-manual-scroll');
+            if (!btn) return;
+
+            if (scrollContainer) {
+                scrollContainer.scrollTop = 0;
+            }
+
+            if (manualTimerInterval) {
+                clearInterval(manualTimerInterval);
+            }
+
+            let secondsLeft = 5;
+            btn.disabled = true;
+            btn.className = 'w-full py-4 bg-slate-700 text-slate-400 pixel-btn border-slate-500 text-base sm:text-lg cursor-not-allowed';
+            btn.innerText = `⏳ 설명서 정독 시간: ${secondsLeft}초 남음`;
+
+            manualTimerInterval = setInterval(() => {
+                secondsLeft--;
+                if (secondsLeft > 0) {
+                    btn.innerText = `⏳ 설명서 정독 시간: ${secondsLeft}초 남음`;
+                } else {
+                    clearInterval(manualTimerInterval);
+                    manualTimerInterval = null;
+                    btn.disabled = false;
+                    btn.className = 'w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white pixel-btn border-white text-base sm:text-lg cursor-pointer';
+                    btn.innerText = '▶ 설명서 확인 완료! 모둠 로비 입장하기';
+                }
+            }, 1000);
+        }
+
+        function openLobbyModal() {
+            if (manualTimerInterval) {
+                clearInterval(manualTimerInterval);
+                manualTimerInterval = null;
+            }
+            document.getElementById('setup-modal').classList.add('hidden');
+            document.getElementById('win-modal').classList.add('hidden');
+            document.getElementById('lobby-modal').classList.remove('hidden');
+            renderLobbyUI();
+        }
+
+        function renderLobbyUI() {
+            const gridEl = document.getElementById('lobby-teams-grid');
+            if (gridEl) {
+                gridEl.innerHTML = groupStats.map((g, idx) => {
+                    const color = PLAYER_COLORS[idx];
+                    return `
+                        <div class="p-3 text-left border-2 bg-[#141824] border-slate-600">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="player-token" style="background-color:${color.bg}">${g.groupNum}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 bg-slate-800 text-cyan-300">대기중</span>
+                            </div>
+                            <div class="text-sm sm:text-base font-bold text-white">${g.name}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">우승 ${g.wins}회 · 최고 ${Math.floor(g.bestSteps / 24)}바퀴</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const rankEl = document.getElementById('lobby-ranking-list');
+            if (rankEl) {
+                const sorted = [...groupStats].sort((a, b) => {
+                    if (b.wins !== a.wins) return b.wins - a.wins;
+                    if (b.currentSteps !== a.currentSteps) return b.currentSteps - a.currentSteps;
+                    return b.bestSteps - a.bestSteps;
+                });
+
+                rankEl.innerHTML = sorted.map((g, rank) => {
+                    const medal = rank === 0 ? '🥇' : rank === 1 ? '🥈' : rank === 2 ? '🥉' : `${rank + 1}위`;
+                    return `
+                        <div class="flex items-center justify-between px-2.5 py-2 border bg-[#141824] border-slate-700">
+                            <div class="flex items-center gap-2">
+                                <span class="w-7 text-center font-bold ${rank === 0 ? 'text-yellow-300' : 'text-slate-300'}">${medal}</span>
+                                <span class="font-bold text-white">${g.name}</span>
+                            </div>
+                            <div class="text-right text-[11px]">
+                                <span class="text-amber-300 font-bold">우승 ${g.wins}회</span>
+                                <span class="text-slate-400 ml-1">(${Math.floor(g.bestSteps / 24)}바퀴 ${(g.bestSteps % 24) + 1}번)</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function initBoardUI() {
+            const grid = document.getElementById('board-grid');
+            grid.innerHTML = '';
+
+            // 중앙 5x5 우주 관제실 영역
+            const centerPanel = document.createElement('div');
+            centerPanel.style.gridRow = '2 / 7';
+            centerPanel.style.gridColumn = '2 / 7';
+            centerPanel.className = 'bg-[#0b0d17] border-4 border-[#334155] flex flex-col items-center justify-center p-2 text-center relative overflow-hidden';
+            centerPanel.innerHTML = `
+                <svg class="w-16 h-16 sm:w-24 sm:h-24 mb-2" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                    <rect x="5" y="2" width="6" height="2" fill="#38bdf8"/>
+                    <rect x="3" y="4" width="10" height="2" fill="#0284c7"/>
+                    <rect x="2" y="6" width="12" height="4" fill="#0369a1"/>
+                    <rect x="3" y="10" width="10" height="2" fill="#0284c7"/>
+                    <rect x="5" y="12" width="6" height="2" fill="#38bdf8"/>
+                    <rect x="1" y="7" width="14" height="1" fill="#fbbf24"/>
+                    <rect x="0" y="8" width="16" height="1" fill="#f59e0b"/>
+                </svg>
+                <div class="text-xs sm:text-base text-[#66fcf1] font-arcade mb-1">COSMOS</div>
+                <div class="text-[11px] sm:text-xs text-slate-400 leading-tight mb-2">
+                    정답: 주사위만큼 전진<br>
+                    오답: 주사위 절반 후진
+                </div>
+                <div class="flex flex-wrap justify-center gap-1.5 text-[10px] sm:text-xs">
+                    <span class="px-1.5 py-0.5 bg-cyan-950 border border-cyan-400 text-cyan-300">UP 워프</span>
+                    <span class="px-1.5 py-0.5 bg-rose-950 border border-rose-400 text-rose-300">DN 함정</span>
+                    <span class="px-1.5 py-0.5 bg-amber-950 border border-amber-400 text-amber-300">? 카드</span>
+                </div>
+            `;
+            grid.appendChild(centerPanel);
+
+            // 24개 외곽 타일 생성
+            TILES.forEach((tile, idx) => {
+                const coord = BOARD_COORDS[idx];
+                const el = document.createElement('div');
+                el.id = `tile-${tile.num}`;
+                el.style.gridRow = coord.r;
+                el.style.gridColumn = coord.c;
+                el.className = `board-tile ${tile.color}`;
+
+                let tagHtml = '';
+                if (tile.tag) {
+                    const tagColor = tile.type === 'ladder' ? 'text-cyan-300' :
+                                     tile.type === 'trap' ? 'text-rose-300' :
+                                     tile.type === 'card' ? 'text-amber-300' : 'text-emerald-300';
+                    tagHtml = `<span class="text-[9px] sm:text-[10px] font-bold ${tagColor}">${tile.tag}</span>`;
+                }
+
+                el.innerHTML = `
+                    <div class="flex items-center justify-between leading-none">
+                        <span class="text-[10px] sm:text-xs font-bold text-white">${tile.num}</span>
+                        ${tagHtml}
+                    </div>
+                    <div class="text-[9px] sm:text-[11px] text-slate-200 leading-tight truncate text-center my-auto">
+                        ${tile.name}
+                    </div>
+                    <div id="tokens-${tile.num}" class="flex flex-wrap gap-0.5 justify-center min-h-[16px]"></div>
+                `;
+                grid.appendChild(el);
+            });
+        }
+
+        function startGame(playerCount = 6) {
+            if (manualTimerInterval) {
+                clearInterval(manualTimerInterval);
+                manualTimerInterval = null;
+            }
+            document.getElementById('setup-modal').classList.add('hidden');
+            document.getElementById('lobby-modal').classList.add('hidden');
+            document.getElementById('win-modal').classList.add('hidden');
+
+            players = Array.from({ length: playerCount }, (_, i) => ({
+                id: i,
+                groupNum: i + 1,
+                name: `${i + 1}모둠`,
+                totalSteps: 0, // 0 ~ 48 (24칸 x 2바퀴 = 48칸 완주)
+                color: PLAYER_COLORS[i]
+            }));
+
+            groupStats.forEach(g => g.currentSteps = 0);
+
+            currentPlayerIdx = 0;
+            turnCount = 1;
+            lastAskedQuestionText = '';
+            resetQuestionDecks();
+            isAnimating = false;
+
+            document.getElementById('game-log').innerHTML = '';
+            addLog(`1모둠~${playerCount}모둠 전체 우주 탐사를 시작합니다! (목표: 2바퀴)`);
+            renderAll();
+        }
+
+        function openSetupModal() {
+            document.getElementById('win-modal').classList.add('hidden');
+            document.getElementById('lobby-modal').classList.add('hidden');
+            document.getElementById('setup-modal').classList.remove('hidden');
+            startManualCountdown();
+        }
+
+        function openManualModal() {
+            document.getElementById('manual-modal').classList.remove('hidden');
+        }
+
+        function closeManualModal() {
+            document.getElementById('manual-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 6. UI 렌더링 (말 위치, 현황판)
+        // ==========================================
+        function getTileNumber(totalSteps) {
+            return (totalSteps % 24) + 1;
+        }
+
+        function getLapCount(totalSteps) {
+            return Math.floor(totalSteps / 24);
+        }
+
+        function renderAll() {
+            // 모든 타일의 토큰 초기화
+            for (let i = 1; i <= 24; i++) {
+                const container = document.getElementById(`tokens-${i}`);
+                if (container) container.innerHTML = '';
+            }
+
+            // 각 플레이어 말 배치 (숫자만 깔끔하게 표시)
+            players.forEach((p, idx) => {
+                const tileNum = getTileNumber(p.totalSteps);
+                const container = document.getElementById(`tokens-${tileNum}`);
+                if (container) {
+                    const isTurn = idx === currentPlayerIdx;
+                    const token = document.createElement('span');
+                    token.className = `player-token ${isTurn ? 'active-turn' : ''}`;
+                    token.style.backgroundColor = p.color.bg;
+                    token.title = p.name;
+                    token.innerText = p.id + 1;
+                    container.appendChild(token);
+                }
+            });
+
+            // 플레이어 현황 리스트 업데이트
+            const listEl = document.getElementById('players-list');
+            listEl.innerHTML = '';
+            players.forEach((p, idx) => {
+                const isTurn = idx === currentPlayerIdx;
+                const lap = getLapCount(p.totalSteps);
+                const tileNum = getTileNumber(p.totalSteps);
+                const progressPct = Math.min(100, Math.round((p.totalSteps / 48) * 100));
+
+                const row = document.createElement('div');
+                row.className = `p-2 border-2 ${isTurn ? 'bg-[#1e2638] border-[#66fcf1]' : 'bg-[#0f131d] border-slate-700'}`;
+                row.innerHTML = `
+                    <div class="flex items-center justify-between text-xs sm:text-sm mb-1">
+                        <div class="flex items-center gap-2">
+                            <span class="player-token" style="background-color:${p.color.bg}">${p.id + 1}</span>
+                            <span class="${isTurn ? 'text-[#66fcf1] font-bold' : 'text-slate-200'}">${p.name}</span>
+                        </div>
+                        <div class="text-xs">
+                            <span class="text-amber-300">${lap}바퀴</span> · <span class="text-cyan-300">${tileNum}번 칸</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-2 bg-slate-800 border border-slate-600">
+                        <div class="h-full bg-emerald-400" style="width:${progressPct}%"></div>
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+
+            // 상단 및 현재 턴 배지 업데이트
+            document.getElementById('round-badge').innerText = `TURN: ${turnCount}`;
+            const cur = players[currentPlayerIdx];
+            if (cur) {
+                const badge = document.getElementById('current-player-badge');
+                badge.innerText = cur.name;
+                badge.className = `px-3 py-1 text-sm font-bold border-2 border-white ${cur.color.badge}`;
+            }
+
+            document.getElementById('roll-btn').disabled = isAnimating;
+        }
+
+        function addLog(msg, colorClass = 'text-slate-200') {
+            const logEl = document.getElementById('game-log');
+            const line = document.createElement('div');
+            line.className = colorClass;
+            line.innerText = `> ${msg}`;
+            logEl.appendChild(line);
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        // ==========================================
+        // 7. 주사위 굴리기 & 과학 퀴즈 출제 (완전 랜덤 셔플 큐 적용)
+        // ==========================================
+        function handleRollDice() {
+            if (isAnimating) return;
+            isAnimating = true;
+            renderAll();
+
+            const diceEl = document.getElementById('dice-display');
+            const hintEl = document.getElementById('action-hint');
+            diceEl.classList.add('rolling');
+            diceEl.style.backgroundColor = '#f8fafc';
+            diceEl.style.color = '#0f172a';
+            hintEl.innerHTML = '주사위 굴리는 중...';
+
+            let ticks = 0;
+            const interval = setInterval(() => {
+                // 애니메이션 중 숫자도 1~6 골고루 표시
+                diceEl.innerText = Math.floor(Math.random() * 6) + 1;
+                ticks++;
+                if (ticks >= 10) {
+                    clearInterval(interval);
+                    diceEl.classList.remove('rolling');
+
+                    // 최종 주사위 눈 (1 ~ 6 균등 랜덤)
+                    currentDice = Math.floor(Math.random() * 6) + 1;
+                    diceEl.innerText = currentDice;
+
+                    // 결과 강조 표시 (1.2초간 보여준 뒤 퀴즈 출제)
+                    diceEl.style.backgroundColor = '#fef08a';
+                    diceEl.style.color = '#000000';
+                    const cur = players[currentPlayerIdx];
+                    hintEl.innerHTML = `<span class="text-yellow-300 font-bold text-base">🎲 주사위 [${currentDice}] 나옴!</span><br><span class="text-xs text-slate-300">잠시 후 퀴즈가 출제됩니다...</span>`;
+                    addLog(`${cur.name} 주사위 결과: [${currentDice}]`, 'text-cyan-300');
+
+                    setTimeout(() => {
+                        diceEl.style.backgroundColor = '#f8fafc';
+                        diceEl.style.color = '#0f172a';
+                        hintEl.innerHTML = '주사위를 굴려<br>우주 탐사를 시작하세요!';
+                        openQuizModal();
+                    }, 1200);
+                }
+            }, 60);
+        }
+
+        function pickNextQuestion() {
+            // 20% 확률로 히든 문제 덱에서 출제 (중복 없이 5문제 전부 소진 후 재셔플)
+            const pickHidden = Math.random() < 0.20;
+            let selected = null;
+
+            if (pickHidden) {
+                if (hiddenQuestionDeck.length === 0) {
+                    hiddenQuestionDeck = shuffleArray([...HIDDEN_QUESTIONS]);
+                    if (hiddenQuestionDeck[hiddenQuestionDeck.length - 1].question === lastAskedQuestionText && hiddenQuestionDeck.length > 1) {
+                        const first = hiddenQuestionDeck.shift();
+                        hiddenQuestionDeck.push(first);
+                    }
+                }
+                selected = hiddenQuestionDeck.pop();
+            } else {
+                if (normalQuestionDeck.length === 0) {
+                    normalQuestionDeck = shuffleArray([NORMAL_CORE_QUESTION, ...EXTRA_QUESTIONS]);
+                    if (normalQuestionDeck[normalQuestionDeck.length - 1].question === lastAskedQuestionText && normalQuestionDeck.length > 1) {
+                        const first = normalQuestionDeck.shift();
+                        normalQuestionDeck.push(first);
+                    }
+                }
+                selected = normalQuestionDeck.pop();
+            }
+
+            lastAskedQuestionText = selected.question;
+
+            // 객관식 보기 순서도 매번 랜덤하게 섞기
+            if ((selected.type === 'multiple' || selected.type === 'hidden_multiple') && Array.isArray(selected.choices)) {
+                const correctChoiceText = selected.choices[selected.answerIndex];
+                const shuffledChoices = shuffleArray(selected.choices);
+                const newAnswerIndex = shuffledChoices.indexOf(correctChoiceText);
+                return {
+                    ...selected,
+                    choices: shuffledChoices,
+                    answerIndex: newAnswerIndex
+                };
+            }
+
+            return selected;
+        }
+
+        function stopQuizTimer() {
+            if (quizTimerInterval) {
+                clearInterval(quizTimerInterval);
+                quizTimerInterval = null;
+            }
+        }
+
+        function startQuizTimer() {
+            stopQuizTimer();
+            let timeLeft = 15;
+            const timerBadge = document.getElementById('quiz-timer-badge');
+            timerBadge.innerText = `⏱ ${timeLeft}초`;
+            timerBadge.className = 'px-2.5 py-1 bg-amber-950 text-amber-300 border-2 border-amber-400 text-xs sm:text-sm font-bold';
+
+            quizTimerInterval = setInterval(() => {
+                if (quizAnswered) {
+                    stopQuizTimer();
+                    return;
+                }
+                timeLeft--;
+                if (timeLeft > 0) {
+                    timerBadge.innerText = `⏱ ${timeLeft}초`;
+                    if (timeLeft <= 5) {
+                        timerBadge.className = 'px-2.5 py-1 bg-rose-950 text-rose-300 border-2 border-rose-500 text-xs sm:text-sm font-bold animate-pulse';
+                    }
+                } else {
+                    stopQuizTimer();
+                    timerBadge.innerText = '⏱ 0초 (시간초과)';
+                    const backDelta = -Math.floor(currentDice / 2);
+                    finishQuizEvaluation(false, backDelta, '⏰ 15초 시간 초과! 오답 처리됩니다.');
+                }
+            }, 1000);
+        }
+
+        function openQuizModal() {
+            quizAnswered = false;
+            activeQuestion = pickNextQuestion();
+            const backSteps = Math.floor(currentDice / 2);
+
+            const badge = document.getElementById('quiz-badge');
+            const diceInfo = document.getElementById('quiz-dice-info');
+            const isHidden = activeQuestion.type.startsWith('hidden_') || activeQuestion.type === 'rare_subjective';
+
+            if (activeQuestion.type === 'rare_subjective') {
+                badge.innerText = '★ ULTRA RARE HIDDEN ★';
+                badge.className = 'px-2.5 py-1 bg-purple-950 text-yellow-300 border-2 border-yellow-400 text-xs';
+                diceInfo.innerText = '정답 시 최대 1바퀴(+24칸) 전진!';
+            } else if (isHidden) {
+                badge.innerText = '★ HIDDEN BONUS ★';
+                badge.className = 'px-2.5 py-1 bg-purple-950 text-amber-300 border-2 border-amber-400 text-xs';
+                diceInfo.innerText = `주사위: ${currentDice} (정답 +${currentDice + 3} / 오답 -${backSteps})`;
+            } else {
+                badge.innerText = 'ASTRONOMY QUIZ';
+                badge.className = 'px-2.5 py-1 bg-cyan-950 text-cyan-300 border-2 border-cyan-500 text-xs';
+                diceInfo.innerText = `주사위: ${currentDice} (정답 +${currentDice} / 오답 -${backSteps})`;
+            }
+
+            document.getElementById('quiz-question').innerText = activeQuestion.question;
+            const choicesEl = document.getElementById('quiz-choices');
+            const subjEl = document.getElementById('quiz-subjective');
+            const feedbackEl = document.getElementById('quiz-feedback');
+
+            choicesEl.innerHTML = '';
+            choicesEl.classList.add('hidden');
+            subjEl.classList.add('hidden');
+            feedbackEl.classList.add('hidden');
+
+            if (activeQuestion.type === 'multiple' || activeQuestion.type === 'hidden_multiple') {
+                choicesEl.classList.remove('hidden');
+                activeQuestion.choices.forEach((choiceText, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-full text-left px-4 py-2.5 bg-[#1b2234] hover:bg-cyan-900 border-2 border-slate-500 text-sm text-white pixel-btn';
+                    btn.innerText = `${idx + 1}. ${choiceText}`;
+                    btn.onclick = () => evaluateMultipleChoice(idx);
+                    choicesEl.appendChild(btn);
+                });
+            } else {
+                subjEl.classList.remove('hidden');
+                const input = document.getElementById('subjective-input');
+                input.value = '';
+                setTimeout(() => input.focus(), 50);
+            }
+
+            document.getElementById('quiz-modal').classList.remove('hidden');
+            startQuizTimer();
+        }
+
+        function normalizeAnswer(str) {
+            return str.toLowerCase().replace(/\s+/g, '');
+        }
+
+        function evaluateMultipleChoice(selectedIndex) {
+            if (quizAnswered) return;
+            const isCorrect = selectedIndex === activeQuestion.answerIndex;
+            const bonus = activeQuestion.type === 'hidden_multiple' ? 3 : 0;
+            const moveDelta = isCorrect ? (currentDice + bonus) : -Math.floor(currentDice / 2);
+            const msg = isCorrect
+                ? (bonus > 0 ? `히든 문제 정답! 주사위 + 3칸 보너스!` : '정답입니다!')
+                : '오답입니다!';
+            finishQuizEvaluation(isCorrect, moveDelta, msg);
+        }
+
+        function submitSubjectiveQuiz() {
+            if (quizAnswered) return;
+            const raw = document.getElementById('subjective-input').value.trim();
+            if (!raw) return;
+            const norm = normalizeAnswer(raw);
+
+            if (activeQuestion.type === 'rare_subjective') {
+                if (activeQuestion.fullAnswers.includes(norm)) {
+                    finishQuizEvaluation(true, 24, '대단합니다! 정식 명칭 정답! 1바퀴(+24칸) 전진합니다!');
+                    return;
+                }
+                if (activeQuestion.shortAnswers.includes(norm)) {
+                    finishQuizEvaluation(true, 12, '부분 정답 인정! 반바퀴(+12칸) 전진합니다!');
+                    return;
+                }
+                const backDelta = -Math.floor(currentDice / 2);
+                finishQuizEvaluation(false, backDelta, '아쉽습니다! 오답입니다.');
+                return;
+            }
+
+            const isCorrect = activeQuestion.answers.some(ans => normalizeAnswer(ans) === norm);
+            const bonus = activeQuestion.type === 'hidden_subjective' ? 3 : 0;
+            const moveDelta = isCorrect ? (currentDice + bonus) : -Math.floor(currentDice / 2);
+            const msg = isCorrect
+                ? (bonus > 0 ? `히든 문제 정답! 주사위 + 3칸 보너스!` : '정답입니다!')
+                : '오답입니다!';
+            finishQuizEvaluation(isCorrect, moveDelta, msg);
+        }
+
+        function finishQuizEvaluation(isCorrect, moveDelta, titleText) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+            stopQuizTimer();
+
+            const feedbackEl = document.getElementById('quiz-feedback');
+            feedbackEl.classList.remove('hidden');
+
+            // 중복 클릭 방지
+            document.querySelectorAll('#quiz-choices button, #quiz-subjective button').forEach(b => b.disabled = true);
+            const subjInput = document.getElementById('subjective-input');
+            if (subjInput) subjInput.disabled = true;
+
+            const isHiddenQuestion = activeQuestion && (
+                activeQuestion.type.startsWith('hidden_') || activeQuestion.type === 'rare_subjective'
+            );
+
+            const moveText = moveDelta >= 0 ? `+${moveDelta}칸 전진` : `${moveDelta}칸 후진`;
+            feedbackEl.className = `p-3 border-2 text-sm text-center ${
+                isCorrect ? 'bg-emerald-950 border-emerald-400 text-emerald-300' : 'bg-rose-950 border-rose-400 text-rose-300'
+            }`;
+
+            // 히든 문제는 오답 시 정답을 공개하지 않음
+            const answerHtml = (!isCorrect && isHiddenQuestion)
+                ? `<div class="text-xs text-amber-300">★ 히든 문제는 오답 시 정답이 공개되지 않습니다.</div>`
+                : `<div class="text-xs text-slate-200">정답: ${activeQuestion.displayAnswer}</div>`;
+
+            feedbackEl.innerHTML = `
+                <div class="font-bold mb-1">${titleText} (${moveText})</div>
+                ${answerHtml}
+            `;
+
+            const cur = players[currentPlayerIdx];
+            addLog(`${cur.name} 퀴즈 ${isCorrect ? '정답' : '오답'} → ${moveText}`, isCorrect ? 'text-emerald-400' : 'text-rose-400');
+
+            setTimeout(() => {
+                if (subjInput) subjInput.disabled = false;
+                document.getElementById('quiz-modal').classList.add('hidden');
+                movePlayerBy(cur, moveDelta, true);
+            }, 1400);
+        }
+
+        // ==========================================
+        // 8. 플레이어 이동 & 특수 칸(사다리/함정/카드) 처리
+        // ==========================================
+        function movePlayerBy(player, delta, checkTileEffect) {
+            const targetSteps = Math.max(0, player.totalSteps + delta);
+            const stepDirection = targetSteps >= player.totalSteps ? 1 : -1;
+            const totalMoveCount = Math.abs(targetSteps - player.totalSteps);
+
+            // 이동할 거리가 0이면 바로 효과 체크 또는 다음 턴
+            if (totalMoveCount === 0) {
+                finalizeMove(player, checkTileEffect);
+                return;
+            }
+
+            let moved = 0;
+            const hopInterval = setInterval(() => {
+                moved++;
+                player.totalSteps += stepDirection;
+                renderAll();
+
+                // 방금 도착한 칸의 현재 플레이어 말에 통통 튀는 효과 적용
+                const curTileNum = getTileNumber(player.totalSteps);
+                const container = document.getElementById(`tokens-${curTileNum}`);
+                if (container) {
+                    const tokens = container.querySelectorAll('.player-token');
+                    tokens.forEach(t => {
+                        if (t.innerText.trim() === String(player.id + 1)) {
+                            t.classList.add('hopping');
+                        }
+                    });
+                }
+
+                // 2바퀴(48칸) 완주 도달 시 즉시 정지 및 우승 처리
+                if (player.totalSteps >= 48 || moved >= totalMoveCount) {
+                    clearInterval(hopInterval);
+                    setTimeout(() => {
+                        finalizeMove(player, checkTileEffect);
+                    }, 180);
+                }
+            }, 220);
+        }
+
+        function finalizeMove(player, checkTileEffect) {
+            // 모둠 랭킹 실시간 기록 갱신
+            const stat = groupStats[player.groupNum - 1];
+            if (stat) {
+                stat.currentSteps = player.totalSteps;
+                if (player.totalSteps > stat.bestSteps) {
+                    stat.bestSteps = player.totalSteps;
+                }
+            }
+
+            renderAll();
+
+            // 2바퀴(48칸) 완주 승리 체크
+            if (player.totalSteps >= 48) {
+                declareWinner(player);
+                return;
+            }
+
+            if (!checkTileEffect) {
+                nextTurn();
+                return;
+            }
+
+            const tileNum = getTileNumber(player.totalSteps);
+            const tile = TILES[tileNum - 1];
+
+            // 사다리(전진 워프) 또는 함정(후진) 칸 도착
+            if (tile.type === 'ladder' || tile.type === 'trap') {
+                const label = tile.type === 'ladder' ? '웜홀 도약' : '우주 재난';
+                addLog(`[${tileNum}번 ${tile.name}] ${label}! ${tile.move > 0 ? '+' : ''}${tile.move}칸 이동!`,
+                    tile.type === 'ladder' ? 'text-cyan-300' : 'text-rose-400');
+
+                setTimeout(() => {
+                    movePlayerBy(player, tile.move, false);
+                }, 600);
+                return;
+            }
+
+            // 찬스 카드 칸 도착
+            if (tile.type === 'card') {
+                addLog(`[${tileNum}번 찬스 카드] 카드를 뽑습니다!`, 'text-amber-300');
+                setTimeout(() => {
+                    openCardModal(player);
+                }, 500);
+                return;
+            }
+
+            nextTurn();
+        }
+
+        function openCardModal(currentPlayer) {
+            pendingCard = CHANCE_CARDS[Math.floor(Math.random() * CHANCE_CARDS.length)];
+            document.getElementById('card-title').innerText = pendingCard.title;
+            document.getElementById('card-desc').innerText = pendingCard.desc;
+
+            const targetsEl = document.getElementById('swap-targets');
+            const applyBtn = document.getElementById('card-apply-btn');
+            targetsEl.innerHTML = '';
+
+            if (pendingCard.action === 'swap') {
+                targetsEl.classList.remove('hidden');
+                applyBtn.classList.add('hidden');
+
+                // 자신을 제외한 나머지 5모둠을 현재 진행도(totalSteps) 높은 순(1등~5등)으로 정렬
+                const sortedOthers = players
+                    .filter(p => p.id !== currentPlayer.id)
+                    .sort((a, b) => b.totalSteps - a.totalSteps || a.id - b.id);
+
+                sortedOthers.forEach((p, idx) => {
+                    const rankNum = idx + 1;
+                    const rankColor = rankNum === 1 ? 'text-yellow-300' : rankNum === 2 ? 'text-slate-200' : rankNum === 3 ? 'text-amber-500' : 'text-slate-400';
+                    const btn = document.createElement('button');
+                    btn.className = 'w-full py-2 px-3 bg-[#1e2433] hover:bg-amber-900 border-2 border-amber-400 text-sm text-white flex items-center justify-between pixel-btn';
+                    btn.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold w-8 ${rankColor}">${rankNum}등</span>
+                            <span class="player-token" style="background-color:${p.color.bg}">${p.id + 1}</span>
+                            <span>${p.name}</span>
+                        </div>
+                        <span class="text-xs text-amber-300">${getLapCount(p.totalSteps)}바퀴 · ${getTileNumber(p.totalSteps)}번 칸</span>
+                    `;
+                    btn.onclick = () => executeSwapCard(currentPlayer, p);
+                    targetsEl.appendChild(btn);
+                });
+            } else {
+                targetsEl.classList.add('hidden');
+                applyBtn.classList.remove('hidden');
+            }
+
+            document.getElementById('card-modal').classList.remove('hidden');
+        }
+
+        function executeSwapCard(p1, p2) {
+            document.getElementById('card-modal').classList.add('hidden');
+            const temp = p1.totalSteps;
+            p1.totalSteps = p2.totalSteps;
+            p2.totalSteps = temp;
+
+            addLog(`[찬스: 양자 텔레포트] ${p1.name} ↔ ${p2.name} 위치 교환!`, 'text-amber-300');
+            renderAll();
+            nextTurn();
+        }
+
+        function applyDrawnCard() {
+            document.getElementById('card-modal').classList.add('hidden');
+            const cur = players[currentPlayerIdx];
+            addLog(`[찬스: ${pendingCard.title}] ${pendingCard.value > 0 ? '+' : ''}${pendingCard.value}칸 이동!`, 'text-amber-300');
+            movePlayerBy(cur, pendingCard.value, false);
+        }
+
+        function nextTurn() {
+            currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+            if (currentPlayerIdx === 0) {
+                turnCount++;
+            }
+            isAnimating = false;
+            renderAll();
+        }
+
+        function declareWinner(winner) {
+            isAnimating = true;
+
+            // 우승 모둠 기록 업데이트
+            const winStat = groupStats[winner.groupNum - 1];
+            if (winStat) {
+                winStat.wins += 1;
+                winStat.bestSteps = Math.max(winStat.bestSteps, winner.totalSteps);
+            }
+
+            renderAll();
+            addLog(`★ ${winner.name} 2바퀴 완주! 최종 1등 우승! ★`, 'text-yellow-300 font-bold');
+
+            document.getElementById('winner-name').innerText = `${winner.name} 1등 우승!`;
+            const sorted = [...players].sort((a, b) => b.totalSteps - a.totalSteps);
+            const standingsEl = document.getElementById('final-standings');
+            standingsEl.innerHTML = sorted.map((p, rank) => `
+                <div class="flex justify-between items-center py-1 border-b border-slate-800 last:border-none">
+                    <span class="${rank === 0 ? 'text-yellow-300 font-bold' : 'text-slate-300'}">${rank + 1}위. ${p.name}</span>
+                    <span class="text-cyan-300">${getLapCount(p.totalSteps)}바퀴 (${getTileNumber(p.totalSteps)}번 칸)</span>
+                </div>
+            `).join('');
+
+            document.getElementById('win-modal').classList.remove('hidden');
+        }
+
+        // 초기 보드 렌더링 및 15초 설명서 카운트다운 시작
+        window.onload = () => {
+            initBoardUI();
+            startManualCountdown();
+        };
+    </script>
+</body>
+</html>
