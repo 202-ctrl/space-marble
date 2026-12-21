@@ -299,6 +299,12 @@
             </div>
         </div>
         <div class="flex items-center gap-2">
+            <button id="bgm-toggle-btn" onclick="toggleBGM()" class="px-2.5 py-1.5 bg-indigo-900 hover:bg-indigo-800 border-2 border-indigo-400 text-xs sm:text-sm text-indigo-200 pixel-btn">
+                🎵 BGM OFF
+            </button>
+            <button id="sfx-toggle-btn" onclick="toggleSFX()" class="px-2.5 py-1.5 bg-emerald-900 hover:bg-emerald-800 border-2 border-emerald-400 text-xs sm:text-sm text-emerald-200 pixel-btn">
+                🔊 SFX ON
+            </button>
             <span id="round-badge" class="px-2.5 py-1.5 bg-[#0b0c10] border-2 border-[#45a29e] text-xs sm:text-sm text-[#66fcf1]">
                 TURN: 1
             </span>
@@ -1155,6 +1161,143 @@
         let quizAnswered = false;
 
         // ==========================================
+        // 8-BIT Web Audio 사운드 & BGM 엔진 (외부 파일 불필요)
+        // ==========================================
+        let audioCtx = null;
+        let bgmEnabled = false;
+        let sfxEnabled = true;
+        let bgmInterval = null;
+        let bgmStep = 0;
+
+        function ensureAudioCtx() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, duration = 0.1, type = 'square', volume = 0.08, startTimeOffset = 0) {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime + startTimeOffset;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        function playSFX(kind) {
+            if (!sfxEnabled) return;
+            try {
+                ensureAudioCtx();
+                if (kind === 'click') {
+                    playTone(660, 0.05, 'square', 0.06);
+                } else if (kind === 'diceTick') {
+                    playTone(300 + Math.random() * 400, 0.04, 'square', 0.05);
+                } else if (kind === 'diceDone') {
+                    playTone(523.25, 0.08, 'square', 0.08, 0);
+                    playTone(659.25, 0.08, 'square', 0.08, 0.07);
+                    playTone(783.99, 0.16, 'square', 0.09, 0.14);
+                } else if (kind === 'hop') {
+                    playTone(440, 0.06, 'triangle', 0.08, 0);
+                    playTone(587.33, 0.06, 'triangle', 0.06, 0.04);
+                } else if (kind === 'correct') {
+                    playTone(523.25, 0.09, 'square', 0.08, 0);
+                    playTone(659.25, 0.09, 'square', 0.08, 0.08);
+                    playTone(783.99, 0.09, 'square', 0.08, 0.16);
+                    playTone(1046.5, 0.22, 'square', 0.09, 0.24);
+                } else if (kind === 'wrong') {
+                    playTone(220, 0.14, 'sawtooth', 0.08, 0);
+                    playTone(185, 0.14, 'sawtooth', 0.08, 0.12);
+                    playTone(146.83, 0.25, 'sawtooth', 0.08, 0.24);
+                } else if (kind === 'warp') {
+                    for (let i = 0; i < 6; i++) {
+                        playTone(300 + i * 110, 0.06, 'square', 0.07, i * 0.05);
+                    }
+                } else if (kind === 'trap') {
+                    for (let i = 0; i < 5; i++) {
+                        playTone(500 - i * 80, 0.07, 'sawtooth', 0.07, i * 0.06);
+                    }
+                } else if (kind === 'card') {
+                    playTone(783.99, 0.08, 'triangle', 0.09, 0);
+                    playTone(987.77, 0.08, 'triangle', 0.09, 0.07);
+                    playTone(1174.66, 0.15, 'triangle', 0.09, 0.14);
+                } else if (kind === 'win') {
+                    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                    notes.forEach((n, i) => playTone(n, i === notes.length - 1 ? 0.35 : 0.12, 'square', 0.09, i * 0.11));
+                }
+            } catch (e) {
+                // 오디오 재생 불가 환경 무시
+            }
+        }
+
+        // 우주 탐사 느낌의 8비트 루프 BGM 멜로디 (Hz)
+        const BGM_MELODY = [
+            329.63, 392.00, 493.88, 392.00, 523.25, 493.88, 392.00, 329.63,
+            293.66, 392.00, 440.00, 392.00, 493.88, 440.00, 392.00, 293.66,
+            261.63, 329.63, 392.00, 523.25, 493.88, 392.00, 329.63, 261.63,
+            293.66, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66, 246.94
+        ];
+        const BGM_BASS = [
+            164.81, 0, 164.81, 0, 130.81, 0, 130.81, 0,
+            146.83, 0, 146.83, 0, 196.00, 0, 196.00, 0,
+            130.81, 0, 130.81, 0, 164.81, 0, 164.81, 0,
+            146.83, 0, 196.00, 0, 196.00, 0, 146.83, 0
+        ];
+
+        function startBGMLoop() {
+            if (bgmInterval) clearInterval(bgmInterval);
+            bgmInterval = setInterval(() => {
+                if (!bgmEnabled) return;
+                const leadFreq = BGM_MELODY[bgmStep % BGM_MELODY.length];
+                const bassFreq = BGM_BASS[bgmStep % BGM_BASS.length];
+                if (leadFreq > 0) playTone(leadFreq, 0.16, 'triangle', 0.035);
+                if (bassFreq > 0) playTone(bassFreq, 0.22, 'square', 0.02);
+                bgmStep++;
+            }, 220);
+        }
+
+        function toggleBGM() {
+            ensureAudioCtx();
+            bgmEnabled = !bgmEnabled;
+            const btn = document.getElementById('bgm-toggle-btn');
+            if (bgmEnabled) {
+                btn.innerText = '🎵 BGM ON';
+                btn.className = 'px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 border-2 border-white text-xs sm:text-sm text-white pixel-btn';
+                startBGMLoop();
+            } else {
+                btn.innerText = '🎵 BGM OFF';
+                btn.className = 'px-2.5 py-1.5 bg-indigo-900 hover:bg-indigo-800 border-2 border-indigo-400 text-xs sm:text-sm text-indigo-200 pixel-btn';
+                if (bgmInterval) {
+                    clearInterval(bgmInterval);
+                    bgmInterval = null;
+                }
+            }
+        }
+
+        function toggleSFX() {
+            ensureAudioCtx();
+            sfxEnabled = !sfxEnabled;
+            const btn = document.getElementById('sfx-toggle-btn');
+            if (sfxEnabled) {
+                btn.innerText = '🔊 SFX ON';
+                btn.className = 'px-2.5 py-1.5 bg-emerald-900 hover:bg-emerald-800 border-2 border-emerald-400 text-xs sm:text-sm text-emerald-200 pixel-btn';
+                playSFX('click');
+            } else {
+                btn.innerText = '🔇 SFX OFF';
+                btn.className = 'px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 text-xs sm:text-sm text-slate-400 pixel-btn';
+            }
+        }
+
+        // ==========================================
         // 피셔-예이츠(Fisher-Yates) 무작위 셔플 유틸리티
         // ==========================================
         function shuffleArray(arr) {
@@ -1456,6 +1599,8 @@
         // ==========================================
         function handleRollDice() {
             if (isAnimating) return;
+            ensureAudioCtx();
+            playSFX('click');
             isAnimating = true;
             renderAll();
 
@@ -1470,6 +1615,7 @@
             const interval = setInterval(() => {
                 // 애니메이션 중 숫자도 1~6 골고루 표시
                 diceEl.innerText = Math.floor(Math.random() * 6) + 1;
+                playSFX('diceTick');
                 ticks++;
                 if (ticks >= 10) {
                     clearInterval(interval);
@@ -1478,6 +1624,7 @@
                     // 최종 주사위 눈 (1 ~ 6 균등 랜덤)
                     currentDice = Math.floor(Math.random() * 6) + 1;
                     diceEl.innerText = currentDice;
+                    playSFX('diceDone');
 
                     // 결과 강조 표시 (1.2초간 보여준 뒤 퀴즈 출제)
                     diceEl.style.backgroundColor = '#fef08a';
@@ -1673,6 +1820,7 @@
             if (quizAnswered) return;
             quizAnswered = true;
             stopQuizTimer();
+            playSFX(isCorrect ? 'correct' : 'wrong');
 
             const feedbackEl = document.getElementById('quiz-feedback');
             feedbackEl.classList.remove('hidden');
@@ -1729,6 +1877,7 @@
             const hopInterval = setInterval(() => {
                 moved++;
                 player.totalSteps += stepDirection;
+                playSFX('hop');
                 renderAll();
 
                 // 방금 도착한 칸의 현재 플레이어 말에 통통 튀는 효과 적용
@@ -1782,6 +1931,7 @@
             // 사다리(전진 워프) 또는 함정(후진) 칸 도착
             if (tile.type === 'ladder' || tile.type === 'trap') {
                 const label = tile.type === 'ladder' ? '웜홀 도약' : '우주 재난';
+                playSFX(tile.type === 'ladder' ? 'warp' : 'trap');
                 addLog(`[${tileNum}번 ${tile.name}] ${label}! ${tile.move > 0 ? '+' : ''}${tile.move}칸 이동!`,
                     tile.type === 'ladder' ? 'text-cyan-300' : 'text-rose-400');
 
@@ -1793,6 +1943,7 @@
 
             // 찬스 카드 칸 도착
             if (tile.type === 'card') {
+                playSFX('card');
                 addLog(`[${tileNum}번 찬스 카드] 카드를 뽑습니다!`, 'text-amber-300');
                 setTimeout(() => {
                     openCardModal(player);
@@ -1874,6 +2025,7 @@
 
         function declareWinner(winner) {
             isAnimating = true;
+            playSFX('win');
 
             // 우승 모둠 기록 업데이트
             const winStat = groupStats[winner.groupNum - 1];
